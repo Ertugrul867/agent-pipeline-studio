@@ -1,0 +1,6 @@
+email,name,customer_since,segment,open_tickets
+sanne.devries@example.nl,Sanne de Vries,2023-05-14,vaste klant,0
+mark.jansen@example.nl,Mark Jansen,2026-11-18,nieuwe klant,0
+lotte.bakker@example.nl,Lotte Bakker,2021-09-02,vaste klant,1
+yusuf.kaya@example.nl,Yusuf Kaya,2025-02-20,vaste klant,0
+emma.visser@example.nl,Emma Visser,2024-03-30,vaste klant,0

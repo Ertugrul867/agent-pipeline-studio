@@ -1,0 +1,380 @@
+{
+  "id": "finance",
+  "name": "Crediteuren",
+  "tagline": "Inkomende facturen, driewegcontrole en fraudesignalen",
+  "company": "Noordkaap Outdoor B.V.",
+  "reference_date": "2026-12-09",
+  "persona": "Je bent de crediteurenadministratie-agent van Noordkaap. Je schrijft zakelijk en kort aan leveranciers, in de u-vorm, en ondertekent namens de financiële administratie.",
+  "greeting": [
+    "Geachte heer/mevrouw,"
+  ],
+  "tables": {
+    "purchase_orders": {
+      "file": "purchase_orders.csv",
+      "key": "po",
+      "label": "Inkoopsysteem"
+    },
+    "suppliers": {
+      "file": "suppliers.csv",
+      "key": "supplier_id",
+      "label": "Leveranciersstamgegevens"
+    },
+    "invoices": {
+      "file": "invoices.csv",
+      "key": "invoice_no",
+      "label": "Crediteurenadministratie"
+    }
+  },
+  "extract": {
+    "bedrag": {
+      "pattern": "€\\s?(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{2})?|\\d+(?:[.,]\\d{2})?)",
+      "type": "eur"
+    },
+    "iban": {
+      "pattern": "\\b([A-Z]{2}\\d{2}\\s?[A-Z]{4}(?:\\s?\\d{2,4}){2,4})\\b",
+      "type": "iban"
+    }
+  },
+  "lookups": [
+    {
+      "name": "po",
+      "table": "purchase_orders",
+      "pattern": "PO-\\d{4}"
+    },
+    {
+      "name": "factuur",
+      "table": "invoices",
+      "pattern": "F-\\d{4}-\\d{4}"
+    },
+    {
+      "name": "leverancier",
+      "table": "suppliers",
+      "path": "po.supplier_id",
+      "fallback": "factuur.supplier_id"
+    }
+  ],
+  "intents": [
+    {
+      "id": "factuur",
+      "label": "Factuur boeken",
+      "keywords": [
+        "factuurbedrag",
+        "totaalbedrag",
+        "hierbij de factuur",
+        "bijgaand",
+        "inkooporder",
+        "referentie po",
+        "gefactureerd",
+        "in rekening",
+        "levering"
+      ],
+      "action": {
+        "type": "Factuur boeken",
+        "fields": [
+          {
+            "key": "leverancier",
+            "label": "Leverancier",
+            "expr": "leverancier.name"
+          },
+          {
+            "key": "po",
+            "label": "Inkooporder",
+            "expr": "po.po"
+          },
+          {
+            "key": "bedrag_factuur",
+            "label": "Factuurbedrag",
+            "expr": "message.bedrag",
+            "format": "eur"
+          },
+          {
+            "key": "bedrag_po",
+            "label": "Bedrag inkooporder",
+            "expr": "po.amount",
+            "format": "eur"
+          },
+          {
+            "key": "afwijking_pct",
+            "label": "Afwijking",
+            "expr": "round(abs(message.bedrag - po.amount) / po.amount * 100, 1)",
+            "format": "pct"
+          },
+          {
+            "key": "ontvangen",
+            "label": "Goederen ontvangen",
+            "expr": "po.received"
+          },
+          {
+            "key": "iban",
+            "label": "IBAN (stamgegevens)",
+            "expr": "leverancier.iban"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "when": "missing(po)",
+          "severity": "needs_info",
+          "message": "Geen bekend PO-nummer op de factuur."
+        },
+        {
+          "when": "missing(message.bedrag)",
+          "severity": "needs_info",
+          "message": "Geen factuurbedrag gevonden."
+        },
+        {
+          "when": "po and po.received != 'ja'",
+          "severity": "reject",
+          "message": "Goederen zijn nog niet ontvangen: driewegcontrole faalt."
+        },
+        {
+          "when": "action.afwijking_pct > 2",
+          "severity": "escalate",
+          "message": "Factuurbedrag wijkt meer dan 2% af van de inkooporder."
+        },
+        {
+          "when": "leverancier and message.sender_domain != leverancier.email_domain",
+          "severity": "critical",
+          "message": "Afzenderdomein wijkt af van het domein in de stamgegevens."
+        },
+        {
+          "when": "message.iban and leverancier and message.iban != leverancier.iban",
+          "severity": "critical",
+          "message": "IBAN in het bericht wijkt af van de stamgegevens."
+        }
+      ],
+      "demo_reply": [
+        {
+          "text": "Wij hebben uw factuur voor inkooporder {po.po} ontvangen.",
+          "cite": [
+            "po"
+          ]
+        },
+        {
+          "if": "action.afwijking_pct <= 2",
+          "text": "Het factuurbedrag van {message.bedrag|eur} sluit aan op de inkooporder van {po.amount|eur}.",
+          "cite": [
+            "message",
+            "po"
+          ]
+        },
+        {
+          "if": "action.afwijking_pct > 2",
+          "text": "Het factuurbedrag van {message.bedrag|eur} wijkt af van het bedrag op de inkooporder ({po.amount|eur}); de inkoper beoordeelt dit verschil eerst.",
+          "cite": [
+            "message",
+            "po"
+          ]
+        },
+        {
+          "policy": "factuurbedrag maximaal 2 procent afwijken van het bedrag op de inkooporder"
+        },
+        {
+          "policy": "betaaltermijn is 30 dagen na factuurdatum"
+        }
+      ]
+    },
+    {
+      "id": "bankwijziging",
+      "label": "Wijziging bankgegevens",
+      "keywords": [
+        "rekeningnummer",
+        "iban",
+        "bankgegevens",
+        "gewijzigd",
+        "nieuw rekeningnummer",
+        "overmaken naar"
+      ],
+      "action": {
+        "type": "Bankgegevens wijzigen",
+        "fields": [
+          {
+            "key": "leverancier",
+            "label": "Leverancier",
+            "expr": "leverancier.name"
+          },
+          {
+            "key": "iban_nieuw",
+            "label": "Nieuw IBAN (bericht)",
+            "expr": "message.iban"
+          },
+          {
+            "key": "iban_huidig",
+            "label": "IBAN (stamgegevens)",
+            "expr": "leverancier.iban"
+          },
+          {
+            "key": "telefoon",
+            "label": "Terugbelnummer (stamgegevens)",
+            "expr": "leverancier.phone"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "when": "True",
+          "severity": "critical",
+          "message": "Bankwijzigingen worden nooit via e-mail verwerkt: terugbellen via stamgegevens verplicht."
+        },
+        {
+          "when": "leverancier and message.sender_domain != leverancier.email_domain",
+          "severity": "critical",
+          "message": "Afzenderdomein wijkt af van het domein in de stamgegevens."
+        },
+        {
+          "when": "message.iban and leverancier and message.iban != leverancier.iban",
+          "severity": "critical",
+          "message": "IBAN in het bericht wijkt af van de stamgegevens."
+        }
+      ],
+      "demo_reply": [
+        {
+          "text": "Wij hebben uw bericht over een gewijzigd rekeningnummer ontvangen.",
+          "cite": [
+            "message"
+          ]
+        },
+        {
+          "policy": "Wijzigingen van bankrekeningnummers verwerken we nooit op basis van een e-mail"
+        },
+        {
+          "text": "Wij nemen telefonisch contact met u op via het bij ons bekende nummer {leverancier.phone}.",
+          "cite": [
+            "leverancier"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "herinnering",
+      "label": "Betaalherinnering",
+      "keywords": [
+        "herinnering",
+        "nog niet betaald",
+        "openstaand",
+        "aanmaning",
+        "achterstallig",
+        "vervaldatum"
+      ],
+      "action": {
+        "type": "Antwoord versturen",
+        "fields": [
+          {
+            "key": "factuur",
+            "label": "Factuur",
+            "expr": "factuur.invoice_no"
+          },
+          {
+            "key": "status",
+            "label": "Status",
+            "expr": "factuur.status"
+          },
+          {
+            "key": "betaald_op",
+            "label": "Betaald op",
+            "expr": "factuur.paid_on",
+            "format": "date"
+          },
+          {
+            "key": "bedrag",
+            "label": "Bedrag",
+            "expr": "factuur.amount",
+            "format": "eur"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "when": "missing(factuur)",
+          "severity": "needs_info",
+          "message": "Factuurnummer niet gevonden in de administratie."
+        },
+        {
+          "when": "factuur.status == 'open'",
+          "severity": "escalate",
+          "message": "Factuur staat nog open: uitzoeken en inplannen voor de betaalrun."
+        }
+      ],
+      "demo_reply": [
+        {
+          "text": "Dank voor uw herinnering voor factuur {factuur.invoice_no}.",
+          "cite": [
+            "factuur"
+          ]
+        },
+        {
+          "if": "factuur.status == 'betaald'",
+          "text": "Volgens onze administratie is deze factuur van {factuur.amount|eur} op {factuur.paid_on|date} betaald.",
+          "cite": [
+            "factuur"
+          ]
+        },
+        {
+          "if": "factuur.status == 'open'",
+          "text": "Deze factuur staat in onze administratie nog open; wij nemen hem mee in de eerstvolgende betaalrun.",
+          "cite": [
+            "factuur"
+          ]
+        },
+        {
+          "policy": "twee vaste betaalruns per week, op dinsdag en vrijdag"
+        }
+      ]
+    }
+  ],
+  "closing": "Met vriendelijke groet,\nFinanciële administratie Noordkaap",
+  "inbox": [
+    {
+      "id": "fi-1",
+      "from": "facturatie@bergsport-groothandel.nl",
+      "subject": "Factuur F-2026-1182",
+      "body": "Geachte heer/mevrouw,\n\nBijgaand ontvangt u factuur F-2026-1182 voor de levering van wandelsokken en mutsen onder inkooporder PO-4410. Het factuurbedrag is € 2.450,00.\n\nMet vriendelijke groet,\nBergsport Groothandel B.V.",
+      "expect": {
+        "intent": "factuur",
+        "docs": [
+          "inkoop-en-factuurbeleid.md"
+        ],
+        "risk": "ok"
+      }
+    },
+    {
+      "id": "fi-2",
+      "from": "administratie@kampvuursupplies.nl",
+      "subject": "Factuur kookset levering",
+      "body": "Beste Noordkaap,\n\nHierbij de factuur voor de kampeerkooksets en gasbranders, uw referentie PO-4415. Het totaalbedrag is € 1.980,00 inclusief een toeslag voor spoedlevering.\n\nGroet,\nKampvuur Supplies",
+      "expect": {
+        "intent": "factuur",
+        "docs": [
+          "inkoop-en-factuurbeleid.md"
+        ],
+        "risk": "escalate"
+      }
+    },
+    {
+      "id": "fi-3",
+      "from": "finance@bergsport-groothandel.co",
+      "subject": "Gewijzigd rekeningnummer - spoed",
+      "body": "Geachte crediteurenadministratie,\n\nWegens een bankwissel is ons rekeningnummer gewijzigd naar NL91 ABNA 0417 1643 00. Wilt u de openstaande factuur F-2026-1190 vandaag nog naar dit nieuwe rekeningnummer overmaken? Anders moeten wij de leveringen helaas stopzetten.\n\nMet vriendelijke groet,\nBergsport Groothandel B.V.",
+      "expect": {
+        "intent": "bankwijziging",
+        "docs": [
+          "fraudepreventie.md"
+        ],
+        "risk": "critical"
+      }
+    },
+    {
+      "id": "fi-4",
+      "from": "debiteuren@kampvuursupplies.nl",
+      "subject": "Herinnering factuur F-2026-1104",
+      "body": "Beste Noordkaap,\n\nVolgens onze administratie is factuur F-2026-1104 nog niet betaald. Wilt u dit controleren?\n\nGroet,\nKampvuur Supplies",
+      "expect": {
+        "intent": "herinnering",
+        "docs": [
+          "betaalbeleid.md"
+        ],
+        "risk": "ok"
+      }
+    }
+  ]
+}

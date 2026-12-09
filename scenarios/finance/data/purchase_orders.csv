@@ -1,0 +1,4 @@
+po,supplier_id,description,amount,received,created_on
+PO-4410,SUP-01,Partij wandelsokken en mutsen,2450.00,ja,2026-11-02
+PO-4415,SUP-02,Kampeerkookset en gasbranders,1650.00,ja,2026-11-10
+PO-4421,SUP-01,Regenjassen wintercollectie,6800.00,nee,2026-11-24

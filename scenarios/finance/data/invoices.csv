@@ -1,0 +1,3 @@
+invoice_no,supplier_id,po,amount,status,due_on,paid_on
+F-2026-1104,SUP-02,PO-4398,845.00,betaald,2026-11-28,2026-11-27
+F-2026-1190,SUP-01,PO-4421,6800.00,open,2026-12-24,

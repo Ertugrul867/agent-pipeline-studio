@@ -1,0 +1,3 @@
+supplier_id,name,email_domain,iban,phone,payment_terms
+SUP-01,Bergsport Groothandel B.V.,bergsport-groothandel.nl,NL20INGB0001234567,+31 30 123 4567,30
+SUP-02,Kampvuur Supplies,kampvuursupplies.nl,NL44RABO0123456789,+31 50 765 4321,14

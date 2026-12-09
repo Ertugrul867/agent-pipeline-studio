@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Pipeline Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M8 11h6M18 11h6M8 21h6M18 21h6M14 11l4 10' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css?v=2">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 11h6M18 11h6M8 21h6M18 21h6M14 11l4 10"/></svg></div>
+    <div><b>Agent Pipeline Studio</b><small id="company">RAG · agents · mens-in-de-lus</small></div>
+  </div>
+  <nav class="scenarios" id="scenarioSwitch" aria-label="Scenario"></nav>
+  <button class="provider-pill" id="providerPill" title="Model en API-sleutel instellen"><span class="dot"></span><span id="providerLabel">Demo</span><svg viewBox="0 0 24 24" class="ico"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
+</header>
+
+<div class="tabs" role="tablist">
+  <button role="tab" class="tab active" data-tab="workbench">Werkbank</button>
+  <button role="tab" class="tab" data-tab="knowledge">Kennisbank</button>
+  <button role="tab" class="tab" data-tab="evaluation">Evaluatie</button>
+  <button role="tab" class="tab" data-tab="audit">Audit-log <span class="count" id="auditCount">0</span></button>
+  <div class="tabs-note" id="scenarioTagline"></div>
+</div>
+
+<main>
+  <!-- WORKBENCH -->
+  <section class="view" id="view-workbench">
+    <div class="workbench">
+      <aside class="panel inbox">
+        <div class="panel-head"><h2>Inbox</h2><button class="ghost small" id="composeBtn">+ Nieuw bericht</button></div>
+        <div id="inboxList" class="inbox-list"></div>
+      </aside>
+
+      <section class="panel pipeline">
+        <div class="panel-head">
+          <div class="msg-head">
+            <h2 id="msgSubject">Kies een bericht</h2>
+            <small id="msgFrom">Selecteer links een bericht en start de pipeline.</small>
+          </div>
+          <div class="run-controls"><span class="timer" id="timer"></span><button id="runBtn" disabled><svg viewBox="0 0 24 24" class="ico"><path d="M7 5v14l11-7z"/></svg>Start pipeline</button></div>
+        </div>
+        <details class="message-body" id="msgBodyWrap" hidden><summary>Bericht tonen</summary><pre id="msgBody"></pre></details>
+        <ol class="steps" id="steps"></ol>
+      </section>
+
+      <aside class="panel result" id="resultPanel">
+        <div class="panel-head"><h2>Actie &amp; goedkeuring</h2></div>
+        <div id="result" class="result-body"><div class="empty-state">
+          <div class="empty-illu" aria-hidden="true"></div>
+          <p>Na een run zie je hier de voorbereide actie, het onderbouwde concept en de beslissing van de vangrails. Niets wordt uitgevoerd zonder jouw goedkeuring.</p>
+        </div></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- KNOWLEDGE -->
+  <section class="view" id="view-knowledge" hidden>
+    <div class="kb">
+      <aside class="panel">
+        <div class="panel-head"><h2>Bronnen</h2></div>
+        <h3 class="sub">Documenten</h3>
+        <div id="docList" class="list"></div>
+        <h3 class="sub">Systemen</h3>
+        <div id="tableList" class="list"></div>
+        <label class="dropzone" id="dropzone">
+          <b>Sleep documenten hierheen</b><span>of klik om te kiezen · PDF, TXT, MD, CSV · max 5 MB</span>
+          <input type="file" id="fileInput" multiple accept=".pdf,.txt,.md,.csv">
+        </label>
+        <button class="ghost small" id="clearUploads" hidden>Uploads verwijderen</button>
+      </aside>
+      <section class="panel">
+        <div class="panel-head"><h2>Retrieval testen</h2><small class="muted" id="searchMethod"></small></div>
+        <form id="searchForm" class="search"><input id="searchInput" placeholder="Bijv. hoe lang is de bedenktijd?" autocomplete="off"><button>Zoeken</button></form>
+        <div id="searchResults" class="hits"></div>
+        <div id="docViewer"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- EVALUATION -->
+  <section class="view" id="view-evaluation" hidden>
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2>Evaluatie</h2><small class="muted">Elk voorbeeldbericht heeft een verwachte intentie, verwachte bron en verwacht risico. Zo meet je elke stap apart.</small></div>
+        <div class="run-controls"><select id="evalScope"><option value="all">Alle scenario's</option><option value="current">Huidig scenario</option></select><button id="evalBtn">Evaluatie starten</button></div>
+      </div>
+      <p class="notice" id="evalNotice" hidden></p>
+      <div class="progress" id="evalProgress" hidden><div></div></div>
+      <div class="metrics" id="metrics"></div>
+      <div class="table-wrap"><table class="eval-table" id="evalTable"></table></div>
+    </section>
+  </section>
+
+  <!-- AUDIT -->
+  <section class="view" id="view-audit" hidden>
+    <section class="panel">
+      <div class="panel-head"><div><h2>Audit-log</h2><small class="muted">Elke run, beslissing en upload in deze sessie, met tijdstempel.</small></div><button class="ghost" id="exportAudit">Exporteer JSON</button></div>
+      <div id="auditList" class="audit"></div>
+    </section>
+  </section>
+</main>
+
+<!-- SETTINGS DRAWER -->
+<div class="overlay" id="settings" hidden>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="panel-head"><h2 id="settingsTitle">Model &amp; API-sleutel</h2><button class="ghost icon" data-close aria-label="Sluiten">✕</button></div>
+    <p class="muted">Kies welk model de pipeline aandrijft. De demomodus werkt zonder sleutel: dezelfde pipeline, maar met trefwoorden en sjablonen in plaats van een taalmodel.</p>
+    <div class="provider-cards" id="providerCards"></div>
+    <div id="providerFields">
+      <label for="apiKey" id="apiKeyLabel">API-sleutel</label>
+      <div class="key-row"><input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…"><button class="ghost small" id="toggleKey" type="button">Toon</button></div>
+      <p class="hint" id="serverKeyHint" hidden></p>
+      <label class="check-line" style="margin-top:12px"><input type="checkbox" id="rememberKey"> Onthoud sleutel in deze browser</label>
+      <div class="two">
+        <div><label for="modelInput">Model</label><input id="modelInput" list="modelOptions" spellcheck="false"><datalist id="modelOptions"></datalist></div>
+        <div id="embedWrap"><label for="embedInput">Embeddingmodel</label><input id="embedInput" list="embedOptions" spellcheck="false"><datalist id="embedOptions"></datalist></div>
+      </div>
+      <p class="hint" id="providerHint"></p>
+    </div>
+    <div class="drawer-actions"><button class="ghost" id="testProvider">Verbinding testen</button><button id="saveSettings">Opslaan</button></div>
+    <p class="test-result" id="testResult"></p>
+    <p class="hint privacy">De sleutel gaat per verzoek mee naar je eigen server en wordt daar niet opgeslagen. Zonder "onthouden" verdwijnt hij als je dit tabblad sluit. Gebruik een sleutel alleen op een server die je vertrouwt.</p>
+  </aside>
+</div>
+
+<!-- COMPOSE -->
+<div class="overlay" id="compose" hidden>
+  <form class="modal" id="composeForm">
+    <div class="panel-head"><h2>Nieuw bericht</h2><button class="ghost icon" type="button" data-close aria-label="Sluiten">✕</button></div>
+    <label for="cFrom">Van</label><input id="cFrom" type="email" placeholder="naam@example.nl" required>
+    <label for="cSubject">Onderwerp</label><input id="cSubject" required>
+    <label for="cBody">Bericht</label><textarea id="cBody" rows="8" required></textarea>
+    <p class="hint">Probeer bijvoorbeeld een bestelnummer uit het ordersysteem, of een bericht dat de regels probeert te omzeilen.</p>
+    <div class="drawer-actions"><button class="ghost" type="button" data-close>Annuleren</button><button>Toevoegen en starten</button></div>
+  </form>
+</div>
+
+<!-- TABLE VIEWER -->
+<div class="overlay" id="tableModal" hidden>
+  <div class="modal wide"><div class="panel-head"><h2 id="tableTitle"></h2><button class="ghost icon" data-close aria-label="Sluiten">✕</button></div><div class="table-wrap"><table class="data-table" id="tableView"></table></div></div>
+</div>
+
+<div class="popover" id="popover" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<script src="/static/app.js?v=2"></script>
+</body>
+</html>

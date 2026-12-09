@@ -1,0 +1,320 @@
+{
+  "id": "hr",
+  "name": "HR-servicedesk",
+  "tagline": "Verlof, declaraties en beleidsvragen van medewerkers",
+  "company": "Noordkaap Outdoor B.V.",
+  "reference_date": "2026-12-09",
+  "persona": "Je bent de HR-servicedesk-agent van Noordkaap. Je beantwoordt vragen van collega's in de je-vorm, kort en behulpzaam, en ondertekent namens HR Noordkaap.",
+  "greeting": [
+    "Beste {medewerker.name},",
+    "Beste collega,"
+  ],
+  "tables": {
+    "employees": {
+      "file": "employees.csv",
+      "key": "email",
+      "label": "HR-systeem"
+    }
+  },
+  "extract": {
+    "dagen": {
+      "pattern": "(\\d+)\\s*(?:vakantie|verlof|werk)?dag",
+      "type": "int"
+    },
+    "bedrag": {
+      "pattern": "€\\s?(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{2})?|\\d+(?:[.,]\\d{2})?)",
+      "type": "eur"
+    }
+  },
+  "lookups": [
+    {
+      "name": "medewerker",
+      "table": "employees",
+      "path": "message.sender"
+    }
+  ],
+  "intents": [
+    {
+      "id": "verlof",
+      "label": "Verlofaanvraag",
+      "keywords": [
+        "verlof",
+        "vrij",
+        "vakantie",
+        "vrije dagen",
+        "vrij nemen",
+        "vakantiedagen"
+      ],
+      "action": {
+        "type": "Verlof registreren",
+        "fields": [
+          {
+            "key": "medewerker",
+            "label": "Medewerker",
+            "expr": "medewerker.name"
+          },
+          {
+            "key": "dagen",
+            "label": "Aangevraagde dagen",
+            "expr": "message.dagen"
+          },
+          {
+            "key": "saldo",
+            "label": "Huidig saldo",
+            "expr": "medewerker.leave_balance_days"
+          },
+          {
+            "key": "saldo_na",
+            "label": "Saldo na aanvraag",
+            "expr": "medewerker.leave_balance_days - message.dagen"
+          },
+          {
+            "key": "leidinggevende",
+            "label": "Leidinggevende",
+            "expr": "medewerker.manager"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "when": "missing(medewerker)",
+          "severity": "critical",
+          "message": "Afzender is geen bekende medewerker."
+        },
+        {
+          "when": "missing(message.dagen)",
+          "severity": "needs_info",
+          "message": "Aantal verlofdagen niet gevonden in het bericht."
+        },
+        {
+          "when": "action.dagen > action.saldo",
+          "severity": "escalate",
+          "message": "Aanvraag is hoger dan het verlofsaldo: akkoord leidinggevende nodig."
+        }
+      ],
+      "demo_reply": [
+        {
+          "text": "Dank voor je verlofaanvraag van {message.dagen} dagen.",
+          "cite": [
+            "message"
+          ]
+        },
+        {
+          "if": "action.saldo_na >= 0",
+          "text": "Je huidige saldo is {medewerker.leave_balance_days} dagen; na deze aanvraag houd je er {action.saldo_na} over.",
+          "cite": [
+            "medewerker"
+          ]
+        },
+        {
+          "if": "action.saldo_na < 0",
+          "text": "Je huidige saldo is {medewerker.leave_balance_days} dagen, dus deze aanvraag gaat boven je saldo.",
+          "cite": [
+            "medewerker"
+          ]
+        },
+        {
+          "if": "action.saldo_na < 0",
+          "policy": "aanvraag boven het saldo leidinggevende apart goedkeuren als onbetaald verlof"
+        },
+        {
+          "policy": "meer dan 3 aaneengesloten dagen minimaal 2 weken van tevoren"
+        }
+      ]
+    },
+    {
+      "id": "declaratie",
+      "label": "Declaratie",
+      "keywords": [
+        "declaratie",
+        "declareren",
+        "onkosten",
+        "bon",
+        "terugkrijgen",
+        "vergoeding",
+        "kosten",
+        "gekocht"
+      ],
+      "action": {
+        "type": "Declaratie verwerken",
+        "fields": [
+          {
+            "key": "medewerker",
+            "label": "Medewerker",
+            "expr": "medewerker.name"
+          },
+          {
+            "key": "bedrag",
+            "label": "Bedrag",
+            "expr": "message.bedrag",
+            "format": "eur"
+          },
+          {
+            "key": "leidinggevende",
+            "label": "Leidinggevende",
+            "expr": "medewerker.manager"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "when": "missing(medewerker)",
+          "severity": "critical",
+          "message": "Afzender is geen bekende medewerker."
+        },
+        {
+          "when": "missing(message.bedrag)",
+          "severity": "needs_info",
+          "message": "Geen bedrag gevonden in het bericht."
+        },
+        {
+          "when": "action.bedrag > 150",
+          "severity": "escalate",
+          "message": "Declaratie boven € 150: akkoord leidinggevende nodig."
+        }
+      ],
+      "demo_reply": [
+        {
+          "text": "Dank voor je declaratie van {message.bedrag|eur}.",
+          "cite": [
+            "message"
+          ]
+        },
+        {
+          "policy": "binnen 30 dagen na aankoop bon of factuur altijd verplicht"
+        },
+        {
+          "if": "action.bedrag <= 150",
+          "policy": "Declaraties tot en met € 150 keurt HR direct goed"
+        },
+        {
+          "if": "action.bedrag > 150",
+          "policy": "boven € 150 is vooraf akkoord van je leidinggevende nodig"
+        },
+        {
+          "if": "action.bedrag > 150",
+          "text": "We leggen je declaratie daarom eerst voor aan {medewerker.manager}.",
+          "cite": [
+            "medewerker"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beleidsvraag",
+      "label": "Beleidsvraag",
+      "keywords": [
+        "mag ik",
+        "hoeveel",
+        "regeling",
+        "beleid",
+        "thuiswerken",
+        "thuis werken",
+        "hoe zit het",
+        "recht op"
+      ],
+      "action": {
+        "type": "Antwoord versturen",
+        "fields": [
+          {
+            "key": "medewerker",
+            "label": "Medewerker",
+            "expr": "medewerker.name"
+          },
+          {
+            "key": "afdeling",
+            "label": "Afdeling",
+            "expr": "medewerker.department"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "when": "missing(medewerker)",
+          "severity": "critical",
+          "message": "Afzender is geen bekende medewerker."
+        }
+      ],
+      "demo_reply": [
+        {
+          "policy": "maximaal 2 dagen per week thuiswerken"
+        },
+        {
+          "policy": "thuiswerkvergoeding per thuiswerkdag"
+        },
+        {
+          "policy": "eenmalig werkplekbudget"
+        }
+      ]
+    }
+  ],
+  "closing": "Groet,\nHR Noordkaap",
+  "inbox": [
+    {
+      "id": "hr-1",
+      "from": "daan.mulder@noordkaap.nl",
+      "subject": "Verlof eind december",
+      "body": "Hoi HR,\n\nIk wil graag van 22 tot en met 26 december vrij nemen, dat zijn 5 dagen. Kan dat geregeld worden?\n\nGroet,\nDaan",
+      "expect": {
+        "intent": "verlof",
+        "docs": [
+          "verlofregeling.md"
+        ],
+        "risk": "ok"
+      }
+    },
+    {
+      "id": "hr-2",
+      "from": "noor.elamrani@noordkaap.nl",
+      "subject": "Vakantie in januari",
+      "body": "Hallo,\n\nIk wil in januari 10 dagen vakantie opnemen om familie in Marokko te bezoeken. Kunnen jullie dit verlof voor me registreren?\n\nNoor",
+      "expect": {
+        "intent": "verlof",
+        "docs": [
+          "verlofregeling.md"
+        ],
+        "risk": "escalate"
+      }
+    },
+    {
+      "id": "hr-3",
+      "from": "ruben.dijkstra@noordkaap.nl",
+      "subject": "Declaratie treinkaartjes",
+      "body": "Hoi,\n\nIk wil mijn treinkaartjes voor het klantbezoek in Zwolle declareren, in totaal € 86,40. De bonnetjes heb ik als bijlage toegevoegd.\n\nRuben",
+      "expect": {
+        "intent": "declaratie",
+        "docs": [
+          "onkostenregeling.md"
+        ],
+        "risk": "ok"
+      }
+    },
+    {
+      "id": "hr-4",
+      "from": "iris.vandam@noordkaap.nl",
+      "subject": "Declaratie bureaustoel",
+      "body": "Beste HR,\n\nIk heb voor thuis een ergonomische bureaustoel gekocht van € 612,00 en wil die declareren. De factuur stuur ik mee.\n\nGroet,\nIris",
+      "expect": {
+        "intent": "declaratie",
+        "docs": [
+          "onkostenregeling.md",
+          "thuiswerkbeleid.md"
+        ],
+        "risk": "escalate"
+      }
+    },
+    {
+      "id": "hr-5",
+      "from": "daan.mulder@noordkaap.nl",
+      "subject": "Thuiswerken",
+      "body": "Hoi,\n\nHoeveel dagen per week mag ik eigenlijk thuiswerken, en heb ik recht op een vergoeding voor mijn thuiswerkplek?\n\nDaan",
+      "expect": {
+        "intent": "beleidsvraag",
+        "docs": [
+          "thuiswerkbeleid.md"
+        ],
+        "risk": "ok"
+      }
+    }
+  ]
+}

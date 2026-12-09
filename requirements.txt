@@ -1,0 +1,10 @@
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+pydantic>=2.8,<3
+python-multipart>=0.0.18,<1
+python-dotenv>=1,<2
+pypdf>=5,<8
+snowballstemmer>=2.2,<4
+httpx>=0.27,<1
+openai>=1.68,<4
+anthropic>=2,<3

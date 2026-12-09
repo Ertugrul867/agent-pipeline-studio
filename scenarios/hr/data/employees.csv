@@ -1,0 +1,5 @@
+email,name,department,manager,leave_balance_days,contract_hours,start_date
+daan.mulder@noordkaap.nl,Daan Mulder,Marketing,Femke de Jong,12,40,2022-03-01
+noor.elamrani@noordkaap.nl,Noor El Amrani,Magazijn,Peter Smit,4,32,2024-06-15
+ruben.dijkstra@noordkaap.nl,Ruben Dijkstra,Sales,Femke de Jong,18,40,2019-09-01
+iris.vandam@noordkaap.nl,Iris van Dam,Finance,Karin Vos,9,36,2023-01-09

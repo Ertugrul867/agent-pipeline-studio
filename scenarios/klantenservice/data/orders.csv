@@ -1,0 +1,6 @@
+order_id,customer_email,product,total,ordered_on,delivered_on,status,carrier,tracking
+ORD-24817,sanne.devries@example.nl,Regenjas Fjell dames maat M,129.95,2026-11-25,2026-11-27,geleverd,PostNL,3SNKP2481701
+ORD-24790,mark.jansen@example.nl,Tent Hardanger 3-persoons,389.00,2026-11-18,2026-11-20,geleverd,DHL,JVGL0624790
+ORD-24611,lotte.bakker@example.nl,Slaapzak Polar -10,149.50,2026-10-12,2026-10-14,geleverd,PostNL,3SNKP2461102
+ORD-24855,yusuf.kaya@example.nl,Wandelschoenen Trail GTX maat 43,179.00,2026-12-04,,onderweg,PostNL,3SNKP2485503
+ORD-23980,emma.visser@example.nl,Softshelljas Vidda heren maat L,159.95,2026-04-02,2026-04-04,geleverd,DHL,JVGL0623980
