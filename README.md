@@ -1,4 +1,4 @@
-# Agent Pipeline Studio
+# AI Agent & Workflow Automation
 
 This project is maintained as part of my AI engineering portfolio.
 
