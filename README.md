@@ -1,5 +1,7 @@
 # Agent Pipeline Studio
 
+This project is maintained as part of my AI engineering portfolio.
+
 [![tests](https://github.com/Ertugrul867/agent-pipeline-studio/actions/workflows/tests.yml/badge.svg)](https://github.com/Ertugrul867/agent-pipeline-studio/actions/workflows/tests.yml)
 
 ![Werkbank: een retour van € 389 doorloopt de pipeline en wordt doorgezet naar een tweede controle](docs/werkbank.png)
