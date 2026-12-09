@@ -63,6 +63,10 @@ Tests draaien:
 .venv/bin/python -m pytest -q
 ```
 
+### Demo controleren
+
+Open in de demomodus een voorbeeldbericht over een retour of factuur. Volg de stappen van de pipeline, controleer de gevonden bronnen en bedrijfsregels, en bekijk de beslisroute voordat je het concept goedkeurt.
+
 ## Een taalmodel koppelen
 
 Klik rechtsboven op de providerknop.
