@@ -92,8 +92,12 @@ async function boot() {
   $('scenarioSwitch').replaceChildren(...state.scenarios.map(s => el('button', {dataset: {id: s.id}, text: s.name, title: s.tagline, onclick: () => selectScenario(s.id)})));
   renderProviderPill();
   buildSteps();
-  await selectScenario(localStorage.getItem('aps-scenario') || state.scenarios[0].id);
+  // Deep link: #run=<message id> opens that example message and runs the pipeline, e.g. #run=ks-2
+  const target = new URLSearchParams(location.hash.slice(1)).get('run');
+  const owner = target && state.scenarios.find(s => s.messages.includes(target));
+  await selectScenario(owner ? owner.id : localStorage.getItem('aps-scenario') || state.scenarios[0].id);
   refreshAudit();
+  if (owner) { selectMessage(inboxMessages().find(m => m.id === target)); runPipeline(); }
 }
 
 // ------------------------------------------------------------------ tabs

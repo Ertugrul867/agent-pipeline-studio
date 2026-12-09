@@ -104,7 +104,8 @@ def config():
 
 @app.get('/api/scenarios')
 def scenarios():
-    return [{'id': s.id, 'name': s.config['name'], 'tagline': s.config['tagline']} for s in SCENARIOS.values()]
+    return [{'id': s.id, 'name': s.config['name'], 'tagline': s.config['tagline'], 'messages': [m['id'] for m in s.config['inbox']]}
+            for s in SCENARIOS.values()]
 
 
 @app.get('/api/scenarios/{sid}')

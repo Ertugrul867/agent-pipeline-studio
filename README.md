@@ -1,5 +1,9 @@
 # Agent Pipeline Studio
 
+[![tests](https://github.com/Ertugrul867/agent-pipeline-studio/actions/workflows/tests.yml/badge.svg)](https://github.com/Ertugrul867/agent-pipeline-studio/actions/workflows/tests.yml)
+
+![Werkbank: een retour van € 389 doorloopt de pipeline en wordt doorgezet naar een tweede controle](docs/werkbank.png)
+
 Een werkende demo van een **AI-agent die bedrijfsprocessen voorbereidt, maar niet zelfstandig uitvoert**. Een binnenkomend bericht loopt door een zichtbare pipeline:
 
 ```
@@ -47,6 +51,8 @@ python3 -m venv .venv
 ```
 
 Open daarna http://127.0.0.1:8020. De demomodus werkt direct, zonder API-sleutel.
+
+Een voorbeeld direct laten draaien kan met een link, bijvoorbeeld http://127.0.0.1:8020/#run=ks-2 (retour boven € 250) of http://127.0.0.1:8020/#run=fi-3 (factuur met gewijzigd IBAN).
 
 Tests draaien:
 
