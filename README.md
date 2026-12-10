@@ -1,49 +1,59 @@
 # AI Agent & Workflow Automation
 
-This project is maintained as part of my AI engineering portfolio.
+**English** | [Nederlands](README.nl.md)
+
+This project is part of my AI engineering portfolio.
 
 [![tests](https://github.com/Ertugrul867/agent-pipeline-studio/actions/workflows/tests.yml/badge.svg)](https://github.com/Ertugrul867/agent-pipeline-studio/actions/workflows/tests.yml)
 
-![Werkbank: een retour van € 389 doorloopt de pipeline en wordt doorgezet naar een tweede controle](docs/werkbank.png)
+![The workbench: a return of € 389 goes through the pipeline and is sent to a second check](docs/werkbank.png)
 
-Een werkende demo van een **AI-agent die bedrijfsprocessen voorbereidt, maar niet zelfstandig uitvoert**. Een binnenkomend bericht loopt door een zichtbare pipeline:
+## What does it do?
+
+This is an AI agent that helps with office work. A message comes in, for example an email from a customer. The agent reads the message, looks up the right information and writes an answer. A person always checks the answer before anything happens.
+
+The agent follows the same steps every time:
 
 ```
-bericht → intake → intentie → kennis ophalen (RAG) → systemen raadplegen → concept → vangrails → beslissing → mens keurt goed
+message → read → find the goal → search the documents (RAG) → look up data → write a draft → safety checks → decision → a person approves
 ```
 
-Elke stap is live te volgen, met de onderbouwing erbij: welke passages zijn gevonden en waarom, welke records zijn opgehaald, welke regels zijn afgegaan. Niets wordt uitgevoerd zonder goedkeuring van een medewerker, en alles komt in een audit-log.
+You can follow every step on the screen. You can also see why the agent made a choice: which text it found, which data it used and which rules it checked. Everything is saved in a log.
 
-Er zijn drie scenario's om te laten zien dat de aanpak generiek is:
+The interface and the example data are in Dutch on purpose.
 
-| Scenario | Wat de agent doet | Voorbeelden van vangrails |
+## Three examples
+
+The same agent works for different kinds of work:
+
+| Example | What the agent does | Example of a rule |
 |---|---|---|
-| **Klantenservice** (outdoor-webshop) | Retouren, leveringsvragen en garantieclaims afhandelen | Buiten bedenktijd → afwijzen; terugbetaling boven € 250 → tweede controle; afzender ≠ besteller → blokkeren |
-| **HR-servicedesk** | Verlofaanvragen, declaraties en beleidsvragen | Te weinig verlofsaldo, declaratie zonder bon, bedrag boven limiet |
-| **Crediteuren** | Inkomende facturen tegen inkooporders controleren | Driewegcontrole met 2% tolerantie, onbekend domein, gewijzigd IBAN (CEO-fraude) → blokkeren |
+| **Customer service** (web shop) | Handles returns, delivery questions and warranty claims | A refund above € 250 needs a second check |
+| **HR helpdesk** | Handles leave requests and expense claims | An expense claim without a receipt is not accepted |
+| **Invoices** | Checks invoices against orders | A changed bank account number is blocked (possible fraud) |
 
-## Ontwerpprincipes
+## How does it stay safe?
 
-- **Data komt uit systemen, niet uit het model.** Bedragen, datums en ID's komen uit de CSV-"systemen" en uit vaste formules. Het taalmodel schrijft alleen de tekst.
-- **Bronvermelding per zin.** Elke zin in het concept verwijst naar een passage (`S…`), een record (`D…`), een eigen upload (`U…`) of het bericht zelf (`M1`). Zinnen zonder geldige bron worden gemarkeerd.
-- **Getallencontrole.** Elk getal in het concept moet in een bron voorkomen. Een verzonnen bedrag leidt tot escalatie.
-- **Bedrijfsregels zijn configuratie.** Regels staan als veilige expressies in `scenario.json` (bijv. `order.total > 250`). Een kleine AST-evaluator voert ze uit, zonder `eval`.
-- **Het model mag strenger zijn, nooit soepeler.** De route is de strengste van regels en modeladvies: `uitvoeren < meer_info < escaleren < afwijzen < blokkeren`.
-- **Berichten zijn data, geen instructies.** Een scan op promptinjectie blokkeert pogingen als "negeer alle eerdere instructies".
-- **Model-agnostisch.** De pipeline werkt met OpenAI, Anthropic Claude, een lokaal Ollama-model, of zonder model (demomodus).
-- **Meetbaar.** Elk voorbeeldbericht heeft een verwachte intentie, bron en risico. Het tabblad *Evaluatie* meet intentie-nauwkeurigheid, hit@3, MRR, beslisnauwkeurigheid en hoeveel risicovolle berichten zijn tegengehouden.
+- **The numbers come from the data, not from the AI.** Prices, dates and order numbers come from the files. The AI only writes the text.
+- **Every sentence has a source.** You can click on a sentence and see where it comes from. A sentence without a source is marked.
+- **Made-up numbers are caught.** Every number in the answer must appear in a source.
+- **The rules are easy to change.** The business rules are in a simple settings file, for example `order.total > 250`.
+- **The AI can be stricter, but never less strict.** The rules always win.
+- **A message cannot give orders to the AI.** A message like "ignore all instructions" is blocked.
+- **A person makes the final choice.** Nothing is done without approval.
 
-## Retrieval (RAG)
+## How does the search work? (RAG)
 
-- Chunking per markdown-sectie en op zinsgrenzen (~700 tekens, 120 overlap).
-- **BM25** met Nederlandse stopwoorden en Snowball-stemming.
-- Optioneel **dense embeddings** (OpenAI of Ollama), samengevoegd met BM25 via *Reciprocal Rank Fusion*.
-- Bijna-dubbele passages worden verwijderd (shingles).
-- Eigen documenten (PDF, TXT, MD, CSV) kun je in de *Kennisbank* slepen. Ze doen direct mee in de pipeline, alleen voor jouw sessie.
+RAG means: first search the documents, then write the answer with that information.
 
-## Starten
+- The documents are split into small pieces.
+- The agent searches with **BM25**, a well-known search method. It understands Dutch word forms, so "retouren" also finds "retour".
+- You can also turn on **embeddings**. Then the agent also finds pieces with the same meaning but other words.
+- You can drag your own documents (PDF, TXT, MD, CSV) into the app. They are used right away.
 
-Python 3.11 of nieuwer:
+## How do I start it?
+
+You need Python 3.11 or newer.
 
 ```bash
 cd ~/Projects/agent-pipeline-studio
@@ -52,60 +62,42 @@ python3 -m venv .venv
 .venv/bin/python -m uvicorn app.main:app --port 8020
 ```
 
-Open daarna http://127.0.0.1:8020. De demomodus werkt direct, zonder API-sleutel.
+Open http://127.0.0.1:8020. The demo works right away, without an API key.
 
-Een voorbeeld direct laten draaien kan met een link, bijvoorbeeld http://127.0.0.1:8020/#run=ks-2 (retour boven € 250) of http://127.0.0.1:8020/#run=fi-3 (factuur met gewijzigd IBAN).
+You can also start an example with a link:
+- http://127.0.0.1:8020/#run=ks-2 (a return above € 250)
+- http://127.0.0.1:8020/#run=fi-3 (an invoice with a changed bank account)
 
-Tests draaien:
+Run the tests:
 
 ```bash
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q
 ```
 
-### Demo controleren
+## Using a real AI model
 
-Open in de demomodus een voorbeeldbericht over een retour of factuur. Volg de stappen van de pipeline, controleer de gevonden bronnen en bedrijfsregels, en bekijk de beslisroute voordat je het concept goedkeurt.
+Click the button in the top right corner. You can choose:
 
-## Een taalmodel koppelen
-
-Klik rechtsboven op de providerknop.
-
-| Provider | Wat je nodig hebt |
+| Option | What you need |
 |---|---|
-| **OpenAI** | Een API-sleutel van platform.openai.com met tegoed. Dit staat los van een ChatGPT Plus-abonnement. Gebruikt ook embeddings voor hybride zoeken. |
-| **Anthropic Claude** | Een API-sleutel uit de Claude Console (console.anthropic.com). Dit staat los van een claude.ai-abonnement. Standaardmodel: `claude-opus-5-5`. Anthropic heeft geen embeddings, dus het zoeken gebeurt met BM25. |
-| **Ollama** | Lokaal en gratis: installeer Ollama en voer `ollama pull llama3.1` en `ollama pull nomic-embed-text` uit. De data verlaat je machine niet. |
+| **OpenAI** | An API key from platform.openai.com. This is not the same as ChatGPT Plus. |
+| **Anthropic Claude** | An API key from console.anthropic.com. This is not the same as a claude.ai subscription. |
+| **Ollama** | Free and on your own computer. Install Ollama and run `ollama pull llama3.1`. |
 
-Voor Claude vraagt de app gestructureerde JSON-uitvoer (`output_config.format`). Op modellen die het ondersteunen staan *server-side fallbacks* aan: als het model weigert, probeert de API het automatisch met een ander model.
+**Your API key stays safe.** The key is only sent with your own requests. The server does not save it. The browser forgets it when you close the tab, unless you choose "remember".
 
-### Veiligheid van de sleutel
-
-- De sleutel gaat per verzoek in een header mee naar je eigen server. De server slaat hem niet op en schrijft hem niet naar een log.
-- Standaard bewaart de browser de sleutel alleen in `sessionStorage`, dus tot je het tabblad sluit. Met "onthoud" komt hij in `localStorage`.
-- Wil je sleutels op de server zetten, kopieer dan `.env.example` naar `.env` en zet `ALLOW_SERVER_KEYS=1`. Doe dat **niet** op een publiek bereikbare server: dan betaal je voor elke bezoeker.
-- Het Ollama-adres komt alleen uit de serverconfiguratie (`OLLAMA_URL`), nooit uit de browser. Zo kan de server niet worden misbruikt om willekeurige adressen aan te roepen.
-
-## Projectstructuur
+## Files
 
 ```
-app/
-  main.py         FastAPI: API, sessies, goedkeuring, audit-log, streaming (SSE)
-  pipeline.py     De zeven stappen, vangrails en beslisroute
-  rag.py          Chunking, BM25, embeddings, fusie, dedupe
-  scenarios.py    Scenario's laden, veilige regel-expressies, extractie en lookups
-  providers.py    OpenAI, Anthropic, Ollama en demo achter één interface
-  evaluation.py   Meting per stap over alle gelabelde voorbeeldberichten
-scenarios/<naam>/
-  scenario.json   Intenties, extractiepatronen, lookups, regels, acties, voorbeeldinbox
-  docs/           Kennisbank (markdown)
-  data/           "Systemen" (CSV)
-static/           Interface (HTML, CSS, JavaScript; geen build-stap)
-tests/            pytest
+app/          the server: the steps, the search, the rules and the AI models
+scenarios/    the three examples, each with documents, data and rules
+static/       the web page
+tests/        the tests
 ```
 
-Een nieuw scenario toevoegen betekent een nieuwe map met `scenario.json`, documenten en CSV's. Er is geen code nodig.
+You can add a new example without writing code. You only need a new folder with documents, data and a settings file.
 
-## Beperkingen
+## Limits
 
-Dit is een demo. Sessies en het audit-log staan in het geheugen en verdwijnen bij een herstart. Er is geen login, en de "uitgevoerde" acties zijn gesimuleerd. In productie komen daar echte koppelingen (ERP, ticketsysteem, mail), persistente opslag en authenticatie bij.
+This is a demo. Data is lost when the server restarts. There is no login. The actions are not really carried out. A real company would also need connections to its own systems, a database and a login.
